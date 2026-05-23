@@ -1,0 +1,1388 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Server - X Host</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0a0c10;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', monospace;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Console Style Background */
+        .bg-dark {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #0a0c10;
+            z-index: -2;
+        }
+
+        .bg-grid {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: linear-gradient(rgba(0, 255, 136, 0.03) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(0, 255, 136, 0.03) 1px, transparent 1px);
+            background-size: 30px 30px;
+            z-index: -1;
+        }
+
+        /* Navbar */
+        .navbar {
+            background: #0d0f14;
+            border-bottom: 1px solid #1e2a3a;
+            padding: 10px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, #00ff88, #00cc66);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+        }
+
+        .logo-text {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #e0e0e0;
+        }
+
+        .server-name {
+            margin-left: 20px;
+            padding-left: 20px;
+            border-left: 1px solid #1e2a3a;
+            color: #00ff88;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .server-status {
+            font-size: 0.7rem;
+            margin-left: 12px;
+            padding: 2px 8px;
+            border-radius: 20px;
+            background: rgba(0, 255, 136, 0.1);
+        }
+
+        .status-online { color: #2ecc71; }
+        .status-offline { color: #e74c3c; }
+
+        .navbar-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .nav-btn {
+            background: transparent;
+            border: 1px solid #1e2a3a;
+            padding: 6px 14px;
+            border-radius: 6px;
+            color: #cbd5e0;
+            text-decoration: none;
+            font-size: 0.75rem;
+            transition: all 0.2s;
+        }
+
+        .nav-btn:hover {
+            border-color: #00ff88;
+            color: #00ff88;
+        }
+
+        .dropdown {
+            position: relative;
+        }
+
+        .dropdown-btn {
+            background: transparent;
+            border: 1px solid #1e2a3a;
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            color: #cbd5e0;
+            cursor: pointer;
+        }
+
+        .dropdown-btn:hover {
+            border-color: #00ff88;
+            color: #00ff88;
+        }
+
+        .dropdown-content {
+            display: none;
+            position: absolute;
+            right: 0;
+            top: 100%;
+            background: #0d1117;
+            min-width: 200px;
+            border-radius: 8px;
+            border: 1px solid #1e2a3a;
+            z-index: 100;
+            margin-top: 8px;
+        }
+
+        .dropdown-content.show { display: block; }
+
+        .dropdown-item {
+            padding: 8px 14px;
+            color: #cbd5e0;
+            font-size: 0.75rem;
+            cursor: pointer;
+            border-bottom: 1px solid #1e2a3a;
+        }
+
+        .dropdown-item:hover {
+            background: #1e2a3a;
+            color: #00ff88;
+        }
+
+        .dropdown-header {
+            padding: 6px 14px;
+            color: #00ff88;
+            font-size: 0.65rem;
+            background: #0a0c10;
+            border-bottom: 1px solid #1e2a3a;
+        }
+
+        /* Container */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 70px 24px 30px;
+        }
+
+        /* Two Column Layout */
+        .console-layout {
+            display: grid;
+            grid-template-columns: 1fr 320px;
+            gap: 20px;
+        }
+
+        /* Left Side - Console */
+        .console-section {
+            background: #0d0f14;
+            border: 1px solid #1e2a3a;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .console-header {
+            background: #0a0c10;
+            padding: 12px 16px;
+            border-bottom: 1px solid #1e2a3a;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .console-title {
+            color: #e0e0e0;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .console-title span {
+            color: #00ff88;
+        }
+
+        .console-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .console-action-btn {
+            background: transparent;
+            border: 1px solid #1e2a3a;
+            padding: 4px 10px;
+            border-radius: 4px;
+            color: #8b9bb0;
+            font-size: 0.65rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .console-action-btn:hover {
+            border-color: #00ff88;
+            color: #00ff88;
+        }
+
+        .console-log {
+            height: 450px;
+            overflow-y: auto;
+            padding: 16px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.7rem;
+            background: #0a0c10;
+        }
+
+        .log-line {
+            padding: 3px 0;
+            color: #cbd5e0;
+            border-bottom: 1px solid rgba(0, 255, 136, 0.03);
+            font-family: monospace;
+        }
+
+        .log-time {
+            color: #6c6f78;
+            margin-right: 12px;
+        }
+
+        .log-prefix {
+            color: #00ff88;
+        }
+
+        .log-error { color: #ff6666; }
+        .log-success { color: #00ff88; }
+        .log-info { color: #4fc3f7; }
+
+        .console-input {
+            border-top: 1px solid #1e2a3a;
+            padding: 12px 16px;
+            background: #0d0f14;
+            display: flex;
+            gap: 10px;
+        }
+
+        .console-input span {
+            color: #00ff88;
+            font-family: monospace;
+        }
+
+        .console-input input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: #e0e0e0;
+            font-family: monospace;
+            font-size: 0.75rem;
+            outline: none;
+        }
+
+        .console-input input::placeholder {
+            color: #4a5568;
+        }
+
+        /* Right Side - Server Info */
+        .info-section {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .info-card {
+            background: #0d0f14;
+            border: 1px solid #1e2a3a;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .info-card-header {
+            background: #0a0c10;
+            padding: 10px 16px;
+            border-bottom: 1px solid #1e2a3a;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .info-card-header h3 {
+            color: #e0e0e0;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .info-card-header .setup-btn {
+            background: transparent;
+            border: 1px solid #1e2a3a;
+            padding: 3px 10px;
+            border-radius: 4px;
+            color: #8b9bb0;
+            font-size: 0.6rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .info-card-header .setup-btn:hover {
+            border-color: #00ff88;
+            color: #00ff88;
+        }
+
+        .info-card-content {
+            padding: 16px;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #1e2a3a;
+            font-size: 0.7rem;
+        }
+
+        .info-row:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            color: #8b9bb0;
+        }
+
+        .info-value {
+            color: #e0e0e0;
+            font-family: monospace;
+        }
+
+        .info-value.online {
+            color: #2ecc71;
+        }
+
+        .address-value {
+            color: #00ff88;
+            font-family: monospace;
+            font-size: 0.7rem;
+            word-break: break-all;
+        }
+
+        .add-domain {
+            color: #00ff88;
+            cursor: pointer;
+            font-size: 0.7rem;
+        }
+
+        .progress-bar {
+            height: 4px;
+            background: #1e2a3a;
+            border-radius: 2px;
+            margin-top: 6px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 2px;
+            transition: width 0.3s;
+        }
+
+        .fill-cpu { background: #2d9cdb; }
+        .fill-ram { background: #00ff88; }
+        .fill-disk { background: #f39c12; }
+
+        /* Control Buttons */
+        .control-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .control-btn {
+            flex: 1;
+            padding: 10px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+            text-transform: uppercase;
+        }
+
+        .control-btn-start {
+            background: #2ecc71;
+            color: #0a0c10;
+        }
+
+        .control-btn-start:hover {
+            background: #27ae60;
+        }
+
+        .control-btn-stop {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .control-btn-stop:hover {
+            background: #c0392b;
+        }
+
+        .control-btn-restart {
+            background: #f39c12;
+            color: #0a0c10;
+        }
+
+        .control-btn-restart:hover {
+            background: #e67e22;
+        }
+
+        /* File Manager Section (below console) */
+        .files-section {
+            background: #0d0f14;
+            border: 1px solid #1e2a3a;
+            border-radius: 12px;
+            margin-top: 20px;
+            overflow: hidden;
+        }
+
+        .files-header {
+            background: #0a0c10;
+            padding: 10px 16px;
+            border-bottom: 1px solid #1e2a3a;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .files-header h3 {
+            color: #e0e0e0;
+            font-size: 0.75rem;
+        }
+
+        .files-list {
+            padding: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .file-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 12px;
+            margin-bottom: 4px;
+            background: #0a0c10;
+            border-radius: 6px;
+            border-left: 2px solid #00ff88;
+        }
+
+        .file-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .file-name {
+            color: #e0e0e0;
+            font-family: monospace;
+            font-size: 0.7rem;
+        }
+
+        .file-size {
+            color: #6c6f78;
+            font-size: 0.6rem;
+        }
+
+        .file-actions button {
+            background: transparent;
+            border: none;
+            color: #8b9bb0;
+            cursor: pointer;
+            font-size: 0.7rem;
+            margin-left: 8px;
+        }
+
+        .file-actions button:hover {
+            color: #00ff88;
+        }
+
+        .upload-area {
+            border-top: 1px solid #1e2a3a;
+            padding: 12px;
+            text-align: center;
+        }
+
+        .upload-label {
+            color: #00ff88;
+            font-size: 0.7rem;
+            cursor: pointer;
+        }
+
+        /* Modals */
+        .modal, .edit-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            backdrop-filter: blur(10px);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal.show, .edit-modal.show { display: flex; }
+
+        .modal-content, .edit-modal-content {
+            background: #0d1117;
+            border-radius: 16px;
+            padding: 24px;
+            min-width: 350px;
+            border: 1px solid #1e2a3a;
+        }
+
+        .edit-modal-content {
+            width: 85%;
+            max-width: 900px;
+        }
+
+        .modal-content h3 {
+            color: #00ff88;
+            margin-bottom: 20px;
+        }
+
+        .close-modal {
+            float: right;
+            cursor: pointer;
+            color: #8b9bb0;
+        }
+
+        .edit-file-name {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .edit-file-name input {
+            flex: 1;
+            background: #0a0c10;
+            border: 1px solid #1e2a3a;
+            border-radius: 6px;
+            padding: 8px;
+            color: white;
+        }
+
+        .edit-file-content textarea {
+            width: 100%;
+            height: 400px;
+            background: #0a0c10;
+            border: 1px solid #1e2a3a;
+            border-radius: 6px;
+            padding: 12px;
+            color: #00ffaa;
+            font-family: monospace;
+            font-size: 0.75rem;
+        }
+
+        .edit-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            justify-content: flex-end;
+        }
+
+        .save-btn {
+            background: #2ecc71;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 6px;
+            color: #0a0c10;
+            cursor: pointer;
+        }
+
+        .cancel-btn {
+            background: #e74c3c;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 6px;
+            color: white;
+            cursor: pointer;
+        }
+
+        /* System Info Modal (Setup) */
+        .system-info-content {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .system-info-section {
+            margin-bottom: 20px;
+        }
+
+        .system-info-section h4 {
+            color: #00ff88;
+            font-size: 0.8rem;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #1e2a3a;
+            padding-bottom: 5px;
+        }
+
+        .system-info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            font-size: 0.7rem;
+        }
+
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e2a3a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #00ff88;
+            border-radius: 5px;
+        }
+
+        @media (max-width: 900px) {
+            .console-layout {
+                grid-template-columns: 1fr;
+            }
+            .container {
+                padding: 70px 16px 30px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-dark"></div>
+    <div class="bg-grid"></div>
+
+    <div class="navbar">
+        <div class="logo-area">
+            <div class="logo-icon">🖥️</div>
+            <div class="logo-text">X HOST</div>
+            <div class="server-name">{{ server_name }}</div>
+            <div class="server-status"><span class="status-{{ status }}" id="serverStatusText">{{ status.upper() }}</span></div>
+        </div>
+        <div class="navbar-actions">
+            <div class="dropdown">
+                <button class="dropdown-btn" onclick="toggleDropdown()">⚙️</button>
+                <div class="dropdown-content" id="dropdownMenu">
+                    <div class="dropdown-header">MENU</div>
+                    <div class="dropdown-item" onclick="showUserInfo()">👤 User Info</div>
+                    <div class="dropdown-item" onclick="showFilesCount()">📁 My Files</div>
+                    <div class="dropdown-item" onclick="showTimeLeft()">⏰ Time Left</div>
+                    <div class="dropdown-item" onclick="showUpdateCredentials()">🔑 Update Password</div>
+                    <div class="dropdown-divider"></div>
+                    <div class="dropdown-item" onclick="window.location.href='/buy'">💎 Buy Server Pro</div>
+                    {% if role == 'admin' %}
+                    <div class="dropdown-divider"></div>
+                    <div class="dropdown-header">ADMIN</div>
+                    <div class="dropdown-item" onclick="window.location.href='/admin'">🛡️ Admin Panel</div>
+                    <div class="dropdown-item" onclick="showAdminMonitor()">📊 Monitor</div>
+                    {% endif %}
+                    <div class="dropdown-divider"></div>
+                    <div class="dropdown-item" onclick="logout()">🚪 Logout</div>
+                </div>
+            </div>
+            <a href="/dashboard" class="nav-btn">Dashboard</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="console-layout">
+            <!-- Left Side: Console -->
+            <div class="console-section">
+                <div class="console-header">
+                    <div class="console-title">
+                        <span>⩺</span> Console — <span id="serverNameTitle">{{ server_name }}</span>
+                    </div>
+                    <div class="console-actions">
+                        <button class="console-action-btn" onclick="copySelectedLogs()">📋 Copy Selected</button>
+                        <button class="console-action-btn" onclick="copyAllLogs()">📄 Copy All</button>
+                        <button class="console-action-btn" onclick="downloadLogs()">⬇️ Download</button>
+                        <button class="console-action-btn" onclick="clearTerminal()">🗑 Clear</button>
+                    </div>
+                </div>
+                <div class="console-log" id="terminalLog">
+                    <div class="log-line"><span class="log-time">[--:--:--]</span> <span class="log-prefix">$</span> Console ready</div>
+                    <div class="log-line"><span class="log-time">[--:--:--]</span> <span class="log-prefix">$</span> Upload Python files and click START</div>
+                    {% for log in logs[-30:] %}
+                    <div class="log-line">
+                        <span class="log-time">[{{ log[1:11] if log[1:11] else '--:--:--' }}]</span>
+                        <span class="log-prefix">$</span>
+                        <span class="{% if 'ERROR' in log %}log-error{% elif 'started' in log.lower() %}log-success{% else %}log-info{% endif %}">{{ log }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                <div class="console-input">
+                    <span>⩺</span>
+                    <input type="text" id="commandInput" placeholder="Type a command..." onkeypress="handleCommand(event)">
+                </div>
+            </div>
+
+            <!-- Right Side: Server Info -->
+            <div class="info-section">
+                <!-- Address Card -->
+                <div class="info-card">
+                    <div class="info-card-header">
+                        <h3>Address</h3>
+                        <button class="setup-btn" onclick="showSystemSetup()">⚙️ Setup</button>
+                    </div>
+                    <div class="info-card-content">
+                        <div class="address-value" id="serverAddress">Loading...</div>
+                        <div class="add-domain" onclick="showAddDomain()">+ Add Domain</div>
+                    </div>
+                </div>
+
+                <!-- Uptime Card -->
+                <div class="info-card">
+                    <div class="info-card-header">
+                        <h3>Uptime</h3>
+                    </div>
+                    <div class="info-card-content">
+                        <div class="info-value online" id="uptimeValue">0h 0m 0s</div>
+                    </div>
+                </div>
+
+                <!-- CPU Load Card -->
+                <div class="info-card">
+                    <div class="info-card-header">
+                        <h3>CPU Load</h3>
+                    </div>
+                    <div class="info-card-content">
+                        <div class="info-value" id="cpuLoadValue">0%</div>
+                        <div class="progress-bar"><div class="progress-fill fill-cpu" id="cpuLoadFill" style="width: 0%"></div></div>
+                    </div>
+                </div>
+
+                <!-- RAM Usage Card -->
+                <div class="info-card">
+                    <div class="info-card-header">
+                        <h3>RAM Usage</h3>
+                    </div>
+                    <div class="info-card-content">
+                        <div class="info-value" id="ramValue">0 MB / {{ ram_allocated }}</div>
+                        <div class="progress-bar"><div class="progress-fill fill-ram" id="ramFill" style="width: 0%"></div></div>
+                    </div>
+                </div>
+
+                <!-- Disk Usage Card -->
+                <div class="info-card">
+                    <div class="info-card-header">
+                        <h3>Disk Usage</h3>
+                    </div>
+                    <div class="info-card-content">
+                        <div class="info-value" id="diskValue">{{ storage_used }} / {{ storage_total }}</div>
+                        <div class="progress-bar"><div class="progress-fill fill-disk" id="diskFill" style="width: 0%"></div></div>
+                    </div>
+                </div>
+
+                <!-- Control Buttons -->
+                <div class="control-buttons">
+                    <button class="control-btn control-btn-start" onclick="startServer()" id="startBtn">▶ START</button>
+                    <button class="control-btn control-btn-stop" onclick="stopServer()" id="stopBtn">⏹ STOP</button>
+                    <button class="control-btn control-btn-restart" onclick="restartServer()" id="restartBtn">🔄 RESTART</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- File Manager Section -->
+        <div class="files-section">
+            <div class="files-header">
+                <h3>📁 File Manager</h3>
+                <span style="color:#8b9bb0; font-size:0.6rem;">/home/container/</span>
+            </div>
+            <div class="files-list" id="filesListContainer">
+                <div style="text-align:center; padding:20px; color:#6c6f78;">Loading files...</div>
+            </div>
+            <div class="upload-area">
+                <input type="file" id="fileInput" multiple style="display:none;">
+                <label class="upload-label" onclick="document.getElementById('fileInput').click()">📤 Upload Files</label>
+                <span id="uploadMsg" style="color:#00ff88; font-size:0.6rem; margin-left:10px;"></span>
+            </div>
+        </div>
+
+        <div class="footer" style="text-align:center; padding:20px; color:#6c6f78; font-size:0.6rem;">
+            <p>⚡ X HOST Console | Python Cloud Platform</p>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <div id="editFileModal" class="edit-modal">
+        <div class="edit-modal-content">
+            <h3>Edit File <span class="close-modal" onclick="closeEditModal()">✕</span></h3>
+            <div class="edit-file-name">
+                <input type="text" id="editFileName" placeholder="File name">
+                <button onclick="renameFileFromModal()">Rename</button>
+            </div>
+            <div class="edit-file-content">
+                <textarea id="editFileContent" placeholder="File content..."></textarea>
+            </div>
+            <div class="edit-actions">
+                <button class="cancel-btn" onclick="closeEditModal()">Cancel</button>
+                <button class="save-btn" onclick="saveFileContent()">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="userInfoModal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeModal('userInfoModal')">✕</span>
+            <h3>User Information</h3>
+            <p><strong>Username:</strong> {{ user }}</p>
+            <p><strong>Role:</strong> {{ role }}</p>
+            <p><strong>CPU:</strong> {{ cpu_type }} @ {{ cpu_speed }} GHz</p>
+            <p><strong>RAM:</strong> {{ ram_allocated }}</p>
+            <p><strong>Storage:</strong> {{ storage_total }}</p>
+            <p><strong>Expiry:</strong> {{ remaining_time }}</p>
+        </div>
+    </div>
+
+    <div id="filesCountModal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeModal('filesCountModal')">✕</span>
+            <h3>Files Information</h3>
+            <p><strong>Total Files:</strong> <span id="filesCountValue">0</span></p>
+            <p><strong>Total Size:</strong> <span id="filesSizeValue">0 MB</span></p>
+            <div id="filesListModal" style="max-height:200px; overflow-y:auto; margin-top:15px;"></div>
+        </div>
+    </div>
+
+    <div id="timeLeftModal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeModal('timeLeftModal')">✕</span>
+            <h3>Account Status</h3>
+            <p><strong>Time Left:</strong> {{ remaining_time }}</p>
+        </div>
+    </div>
+
+    <div id="updateCredentialsModal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeModal('updateCredentialsModal')">✕</span>
+            <h3>Update Credentials</h3>
+            <input type="text" id="newUsername" placeholder="New Username" style="width:100%; margin:8px 0; padding:10px; background:#0a0c10; border:1px solid #1e2a3a; color:white; border-radius:6px;">
+            <input type="password" id="currentPassword" placeholder="Current Password" style="width:100%; margin:8px 0; padding:10px; background:#0a0c10; border:1px solid #1e2a3a; color:white; border-radius:6px;">
+            <input type="password" id="newPassword" placeholder="New Password" style="width:100%; margin:8px 0; padding:10px; background:#0a0c10; border:1px solid #1e2a3a; color:white; border-radius:6px;">
+            <input type="password" id="confirmPassword" placeholder="Confirm Password" style="width:100%; margin:8px 0; padding:10px; background:#0a0c10; border:1px solid #1e2a3a; color:white; border-radius:6px;">
+            <button onclick="updateCredentials()" style="width:100%; padding:12px; background:#00ff88; border:none; border-radius:6px; color:#0a0c10; cursor:pointer; margin-top:10px; font-weight:600;">Update</button>
+        </div>
+    </div>
+
+    <!-- System Setup Modal (عند الضغط على Setup) -->
+    <div id="systemSetupModal" class="modal">
+        <div class="modal-content" style="min-width:450px;">
+            <span class="close-modal" onclick="closeModal('systemSetupModal')">✕</span>
+            <h3>⚙️ System Overview</h3>
+            <div class="system-info-content" id="systemSetupContent">
+                <div class="system-info-section">
+                    <h4>🖥️ Server Information</h4>
+                    <div class="system-info-row"><span>Hostname:</span><span id="sysHostname">Loading...</span></div>
+                    <div class="system-info-row"><span>OS Platform:</span><span id="sysOS">Loading...</span></div>
+                    <div class="system-info-row"><span>Python Version:</span><span id="sysPython">Loading...</span></div>
+                    <div class="system-info-row"><span>Server Time:</span><span id="sysTime">Loading...</span></div>
+                    <div class="system-info-row"><span>Your IP:</span><span id="sysIP">Loading...</span></div>
+                </div>
+                <div class="system-info-section">
+                    <h4>📊 Resource Usage</h4>
+                    <div class="system-info-row"><span>CPU Usage:</span><span id="sysCPU">0%</span></div>
+                    <div class="system-info-row"><span>RAM Usage:</span><span id="sysRAM">0 MB</span></div>
+                    <div class="system-info-row"><span>Disk Usage:</span><span id="sysDisk">0 MB</span></div>
+                    <div class="system-info-row"><span>Process Load:</span><span id="sysLoad">0%</span></div>
+                </div>
+                <div class="system-info-section">
+                    <h4>🌐 Network</h4>
+                    <div class="system-info-row"><span>Network In:</span><span id="sysNetIn">0 Mbps</span></div>
+                    <div class="system-info-row"><span>Network Out:</span><span id="sysNetOut">0 Mbps</span></div>
+                </div>
+                <div class="system-info-section">
+                    <h4>👤 Account</h4>
+                    <div class="system-info-row"><span>Username:</span><span>{{ user }}</span></div>
+                    <div class="system-info-row"><span>Role:</span><span>{{ role }}</span></div>
+                    <div class="system-info-row"><span>CPU Cores:</span><span>{{ user_data.get('cores', 4) if user_data else 4 }}</span></div>
+                    <div class="system-info-row"><span>RAM Limit:</span><span>{{ ram_allocated }}</span></div>
+                    <div class="system-info-row"><span>Storage Limit:</span><span>{{ storage_total }}</span></div>
+                    <div class="system-info-row"><span>Expiry:</span><span>{{ remaining_time }}</span></div>
+                </div>
+            </div>
+            <button onclick="closeModal('systemSetupModal')" style="width:100%; margin-top:15px; padding:10px; background:#1e2a3a; border:none; border-radius:6px; color:#e0e0e0; cursor:pointer;">Close</button>
+        </div>
+    </div>
+
+    {% if role == 'admin' %}
+    <div id="adminMonitorModal" class="modal">
+        <div class="modal-content" style="min-width:400px;">
+            <span class="close-modal" onclick="closeModal('adminMonitorModal')">✕</span>
+            <h3>Admin Monitor</h3>
+            <div id="adminMonitorContent">Loading...</div>
+        </div>
+    </div>
+    {% endif %}
+
+    <script>
+        const serverId = "{{ server_id }}";
+        const ramAllocated = "{{ ram_allocated }}";
+        const storageTotal = "{{ storage_total }}";
+        const currentUser = "{{ user }}";
+        const userRole = "{{ role }}";
+        let currentEditFile = null;
+        let currentEditServerId = null;
+        let currentLogs = [];
+
+        function toggleDropdown() {
+            document.getElementById('dropdownMenu').classList.toggle('show');
+        }
+
+        document.addEventListener('click', function(event) {
+            const dropdown = document.querySelector('.dropdown');
+            if (dropdown && !dropdown.contains(event.target)) {
+                document.getElementById('dropdownMenu').classList.remove('show');
+            }
+        });
+
+        function showModal(modalId) { document.getElementById(modalId).classList.add('show'); }
+        function closeModal(modalId) { document.getElementById(modalId).classList.remove('show'); }
+        function showUserInfo() { showModal('userInfoModal'); }
+        function showUpdateCredentials() { showModal('updateCredentialsModal'); }
+        function showTimeLeft() { showModal('timeLeftModal'); }
+        function logout() { window.location.href = '/logout'; }
+
+        function showSystemSetup() {
+            fetch('/api/system_info')
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById('sysHostname').innerText = data.hostname || 'Unknown';
+                    document.getElementById('sysOS').innerText = data.os_platform || 'Unknown';
+                    document.getElementById('sysPython').innerText = data.python_version || 'Unknown';
+                    document.getElementById('sysTime').innerText = data.server_time || 'Unknown';
+                    document.getElementById('sysIP').innerText = data.client_ip || 'Unknown';
+                });
+            fetch('/api/server_details/' + serverId)
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById('sysCPU').innerText = data.cpu_usage + '%';
+                    document.getElementById('sysRAM').innerText = data.ram_used + ' MB';
+                    document.getElementById('sysDisk').innerText = data.disk_used + ' MB';
+                    document.getElementById('sysLoad').innerText = data.process_load + '%';
+                    document.getElementById('sysNetIn').innerText = data.network_in + ' Mbps';
+                    document.getElementById('sysNetOut').innerText = data.network_out + ' Mbps';
+                });
+            showModal('systemSetupModal');
+        }
+
+        function showAddDomain() {
+            alert("To add a custom domain, please contact support on WhatsApp: +54 1700 591");
+        }
+
+        function handleCommand(event) {
+            if (event.key === 'Enter') {
+                const input = document.getElementById('commandInput');
+                const command = input.value.trim();
+                if (command) {
+                    addLogLine(`> ${command}`, 'info');
+                    if (command === 'help') {
+                        addLogLine('Available commands: start, stop, restart, status, clear', 'success');
+                    } else if (command === 'status') {
+                        fetchServerDetails();
+                    } else if (command === 'clear') {
+                        clearTerminal();
+                    } else if (command === 'start') {
+                        startServer();
+                    } else if (command === 'stop') {
+                        stopServer();
+                    } else if (command === 'restart') {
+                        restartServer();
+                    } else {
+                        addLogLine(`Command not found: ${command}`, 'error');
+                    }
+                    input.value = '';
+                }
+            }
+        }
+
+        function addLogLine(message, type = 'info') {
+            const terminal = document.getElementById('terminalLog');
+            const time = new Date().toLocaleTimeString();
+            const logClass = type === 'error' ? 'log-error' : (type === 'success' ? 'log-success' : 'log-info');
+            const logLine = `<div class="log-line"><span class="log-time">[${time}]</span> <span class="log-prefix">$</span> <span class="${logClass}">${escapeHtml(message)}</span></div>`;
+            terminal.insertAdjacentHTML('beforeend', logLine);
+            terminal.scrollTop = terminal.scrollHeight;
+            currentLogs.push(`[${time}] ${message}`);
+        }
+
+        function copySelectedLogs() {
+            const selection = window.getSelection().toString();
+            if (selection) {
+                navigator.clipboard.writeText(selection);
+                addLogLine('Selected text copied to clipboard', 'success');
+            } else {
+                addLogLine('No text selected', 'error');
+            }
+        }
+
+        function copyAllLogs() {
+            const logs = currentLogs.join('\n');
+            navigator.clipboard.writeText(logs);
+            addLogLine('All logs copied to clipboard', 'success');
+        }
+
+        function downloadLogs() {
+            const logs = currentLogs.join('\n');
+            const blob = new Blob([logs], {type: 'text/plain'});
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `server_${serverId}_logs.txt`;
+            a.click();
+            addLogLine('Logs downloaded', 'success');
+        }
+
+        function refreshFiles() {
+            fetch('/api/list_files/' + serverId)
+                .then(res => res.json())
+                .then(data => {
+                    const container = document.getElementById('filesListContainer');
+                    if (data.files && data.files.length > 0) {
+                        let html = '';
+                        for(let i = 0; i < data.files.length; i++) {
+                            const f = data.files[i];
+                            const sizeKB = (f.size / 1024).toFixed(1);
+                            html += '<div class="file-item">' +
+                                '<div class="file-info">' +
+                                '<span>' + (f.name.endsWith('.py') ? '🐍' : '📄') + '</span>' +
+                                '<span class="file-name">' + escapeHtml(f.name) + '</span>' +
+                                '<span class="file-size">' + sizeKB + ' KB</span>' +
+                                '</div>' +
+                                '<div class="file-actions">' +
+                                '<button onclick="editFileContent(\'' + escapeHtml(f.name) + '\')">✏️</button>' +
+                                '<button onclick="downloadFile(\'' + escapeHtml(f.name) + '\')">⬇️</button>' +
+                                '<button onclick="deleteFileConfirm(\'' + escapeHtml(f.name) + '\')">🗑</button>' +
+                                '</div></div>';
+                        }
+                        container.innerHTML = html;
+                    } else {
+                        container.innerHTML = '<div style="text-align:center; padding:20px; color:#6c6f78;">📂 No files uploaded</div>';
+                    }
+                });
+        }
+
+        function editFileContent(filename) {
+            fetch('/api/get_file_content/' + serverId + '/' + encodeURIComponent(filename))
+                .then(res => res.json())
+                .then(data => {
+                    if (data.content !== undefined) {
+                        currentEditFile = filename;
+                        currentEditServerId = serverId;
+                        document.getElementById('editFileName').value = filename;
+                        document.getElementById('editFileContent').value = data.content;
+                        document.getElementById('editFileModal').classList.add('show');
+                    }
+                });
+        }
+
+        function closeEditModal() {
+            document.getElementById('editFileModal').classList.remove('show');
+            currentEditFile = null;
+        }
+
+        function saveFileContent() {
+            const newContent = document.getElementById('editFileContent').value;
+            fetch('/api/save_file/' + currentEditServerId + '/' + encodeURIComponent(currentEditFile), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ content: newContent })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    addLogLine(`File saved: ${currentEditFile}`, 'success');
+                    closeEditModal();
+                    refreshFiles();
+                } else {
+                    addLogLine('Save failed', 'error');
+                }
+            });
+        }
+
+        function renameFileFromModal() {
+            const newName = document.getElementById('editFileName').value;
+            if (!newName || newName === currentEditFile) {
+                closeEditModal();
+                return;
+            }
+            fetch('/api/rename_file/' + currentEditServerId + '/' + encodeURIComponent(currentEditFile), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ new_name: newName })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    currentEditFile = newName;
+                    document.getElementById('editFileName').value = newName;
+                    refreshFiles();
+                    addLogLine(`File renamed to: ${newName}`, 'success');
+                }
+            });
+        }
+
+        function downloadFile(filename) {
+            window.open('/api/download_file/' + serverId + '/' + encodeURIComponent(filename), '_blank');
+        }
+
+        function deleteFileConfirm(filename) {
+            if(confirm('Delete "' + filename + '"?')) {
+                fetch('/api/delete_file/' + serverId + '/' + encodeURIComponent(filename), {method: 'DELETE'})
+                    .then(() => {
+                        refreshFiles();
+                        addLogLine(`File deleted: ${filename}`, 'success');
+                    });
+            }
+        }
+
+        function showFilesCount() {
+            fetch('/api/list_files/' + serverId)
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById('filesCountValue').innerHTML = data.files.length;
+                    let totalSize = 0;
+                    for(let i = 0; i < data.files.length; i++) totalSize += data.files[i].size;
+                    document.getElementById('filesSizeValue').innerHTML = (totalSize / (1024 * 1024)).toFixed(2) + ' MB';
+                    let filesHtml = '';
+                    for(let i = 0; i < data.files.length; i++) {
+                        filesHtml += '<div style="padding:4px; border-bottom:1px solid #1e2a3a;">' + data.files[i].name + ' - ' + (data.files[i].size/1024).toFixed(1) + ' KB</div>';
+                    }
+                    document.getElementById('filesListModal').innerHTML = filesHtml;
+                    showModal('filesCountModal');
+                });
+        }
+
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const formData = new FormData();
+            formData.append('file', file);
+            document.getElementById('uploadMsg').textContent = 'Uploading...';
+            fetch('/api/upload_file/' + serverId, {method: 'POST', body: formData})
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById('uploadMsg').textContent = data.message || 'Uploaded';
+                    addLogLine(`Uploaded: ${file.name}`, 'success');
+                    setTimeout(() => document.getElementById('uploadMsg').textContent = '', 2000);
+                    refreshFiles();
+                    document.getElementById('fileInput').value = '';
+                });
+        });
+
+        function updateStatusUI(status) {
+            const statusText = document.getElementById('serverStatusText');
+            if (status === 'running') {
+                statusText.innerHTML = 'ONLINE';
+                statusText.className = 'status-online';
+            } else {
+                statusText.innerHTML = 'OFFLINE';
+                statusText.className = 'status-offline';
+            }
+        }
+
+        let startTime = Date.now();
+        function updateUptime() {
+            const elapsed = Math.floor((Date.now() - startTime) / 1000);
+            const hours = Math.floor(elapsed / 3600);
+            const minutes = Math.floor((elapsed % 3600) / 60);
+            const seconds = elapsed % 60;
+            document.getElementById('uptimeValue').innerHTML = `${hours}h ${minutes}m ${seconds}s`;
+        }
+
+        function fetchServerDetails() {
+            fetch('/api/server_details/' + serverId)
+                .then(res => res.json())
+                .then(data => {
+                    updateStatusUI(data.status);
+                    if (data.status === 'running') {
+                        startTime = Date.now() - (data.uptime_seconds || 0) * 1000;
+                    }
+                    updateUptime();
+                    
+                    document.getElementById('cpuLoadValue').innerHTML = data.cpu_usage + '%';
+                    document.getElementById('cpuLoadFill').style.width = Math.min(data.cpu_usage, 100) + '%';
+                    
+                    const ramValue = data.ram_used;
+                    const ramTotalNum = parseInt(ramAllocated) || 4;
+                    const ramPercent = (ramValue / (ramTotalNum * 1024)) * 100;
+                    document.getElementById('ramValue').innerHTML = ramValue + ' MB / ' + ramAllocated;
+                    document.getElementById('ramFill').style.width = Math.min(ramPercent, 100) + '%';
+                    
+                    const diskValue = data.disk_used;
+                    const diskTotalNum = parseInt(storageTotal) || 50;
+                    const diskPercent = (diskValue / diskTotalNum) * 100;
+                    document.getElementById('diskValue').innerHTML = diskValue + ' MB / ' + storageTotal;
+                    document.getElementById('diskFill').style.width = Math.min(diskPercent, 100) + '%';
+                    
+                    document.getElementById('serverAddress').innerHTML = window.location.hostname + ':' + (data.port || '5000');
+                    
+                    fetch('/api/get_server_logs/' + serverId)
+                        .then(res => res.json())
+                        .then(logData => {
+                            if (logData.success && logData.logs) {
+                                const terminal = document.getElementById('terminalLog');
+                                let logsHtml = '';
+                                const lastLogs = logData.logs.slice(-50);
+                                currentLogs = [];
+                                for(let i = 0; i < lastLogs.length; i++) {
+                                    let log = lastLogs[i];
+                                    let logClass = '';
+                                    if (log.includes('started')) logClass = 'log-success';
+                                    else if (log.includes('ERROR')) logClass = 'log-error';
+                                    logsHtml += '<div class="log-line"><span class="log-time">[' + (log.substring(1, 11) || '--:--:--') + ']</span> <span class="log-prefix">$</span> <span class="' + logClass + '">' + escapeHtml(log) + '</span></div>';
+                                    currentLogs.push(log);
+                                }
+                                if(lastLogs.length === 0) {
+                                    logsHtml = '<div class="log-line"><span class="log-time">[--:--:--]</span> <span class="log-prefix">$</span> Console ready. Click START to begin.</div>';
+                                }
+                                terminal.innerHTML = logsHtml;
+                                terminal.scrollTop = terminal.scrollHeight;
+                            }
+                        });
+                });
+        }
+
+        function startServer() {
+            const btn = document.getElementById('startBtn');
+            btn.innerHTML = 'Starting...';
+            btn.disabled = true;
+            addLogLine('Starting server...', 'info');
+            fetch('/api/start_server/' + serverId, {method: 'POST'})
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        addLogLine('Server started successfully!', 'success');
+                    } else {
+                        addLogLine('Failed to start server: ' + (data.error || 'Unknown'), 'error');
+                    }
+                    setTimeout(() => {
+                        fetchServerDetails();
+                        btn.innerHTML = '▶ START';
+                        btn.disabled = false;
+                    }, 1500);
+                });
+        }
+
+        function stopServer() {
+            const btn = document.getElementById('stopBtn');
+            btn.innerHTML = 'Stopping...';
+            btn.disabled = true;
+            addLogLine('Stopping server...', 'info');
+            fetch('/api/stop_server/' + serverId, {method: 'POST'})
+                .then(() => {
+                    addLogLine('Server stopped', 'success');
+                    fetchServerDetails();
+                    btn.innerHTML = '⏹ STOP';
+                    btn.disabled = false;
+                });
+        }
+
+        function restartServer() {
+            const btn = document.getElementById('restartBtn');
+            btn.innerHTML = 'Restarting...';
+            btn.disabled = true;
+            addLogLine('Restarting server...', 'info');
+            fetch('/api/restart_server/' + serverId, {method: 'POST'})
+                .then(() => {
+                    setTimeout(() => {
+                        fetchServerDetails();
+                        addLogLine('Server restarted', 'success');
+                        btn.innerHTML = '🔄 RESTART';
+                        btn.disabled = false;
+                    }, 2000);
+                });
+        }
+
+        function clearTerminal() {
+            fetch('/api/clear_logs/' + serverId, {method: 'POST'})
+                .then(() => {
+                    document.getElementById('terminalLog').innerHTML = '<div class="log-line"><span class="log-time">[--:--:--]</span> <span class="log-prefix">$</span> Console cleared</div>';
+                    currentLogs = [];
+                    addLogLine('Terminal cleared', 'success');
+                });
+        }
+
+        function updateCredentials() {
+            const newUsername = document.getElementById('newUsername').value;
+            const currentPassword = document.getElementById('currentPassword').value;
+            const newPassword = document.getElementById('newPassword').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            
+            if (newPassword !== confirmPassword) {
+                alert('Passwords do not match');
+                return;
+            }
+            
+            fetch('/api/update_credentials', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    username: currentUser,
+                    current_password: currentPassword,
+                    new_username: newUsername,
+                    new_password: newPassword
+                })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    alert('Credentials updated. Please login again.');
+                    window.location.href = '/logout';
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            });
+        }
+
+        {% if role == 'admin' %}
+        function showAdminMonitor() {
+            fetch('/api/admin_monitor')
+                .then(res => res.json())
+                .then(data => {
+                    let html = '<h4>Users</h4>';
+                    for(let i = 0; i < data.users.length; i++) {
+                        html += '<div style="padding:6px; border-bottom:1px solid #1e2a3a;">' + data.users[i].username + ' (' + data.users[i].role + ') - ' + data.users[i].servers + ' servers</div>';
+                    }
+                    html += '<h4 style="margin-top:15px;">Servers</h4>';
+                    for(let i = 0; i < data.servers.length; i++) {
+                        html += '<div style="padding:6px; border-bottom:1px solid #1e2a3a;">' + data.servers[i].name + ' - ' + data.servers[i].owner + ' - ' + data.servers[i].status + '</div>';
+                    }
+                    document.getElementById('adminMonitorContent').innerHTML = html;
+                    showModal('adminMonitorModal');
+                });
+        }
+        {% endif %}
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        refreshFiles();
+        fetchServerDetails();
+        setInterval(fetchServerDetails, 4000);
+        setInterval(refreshFiles, 5000);
+        setInterval(updateUptime, 1000);
+    </script>
+</body>
+</html>

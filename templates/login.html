@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <title>Sign in - Host X Server</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* خلفية داكنة مثل terminal */
+        body {
+            background: #0a0c10;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Inter', 'Courier New', monospace;
+            margin: 0;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* شبكة الخلفية مثل terminal */
+        .bg-grid {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: linear-gradient(rgba(0, 255, 136, 0.03) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(0, 255, 136, 0.03) 1px, transparent 1px);
+            background-size: 30px 30px;
+            z-index: -1;
+        }
+
+        /* أنيميشن خلفية متحركة */
+        .animated-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at 20% 30%, rgba(0,255,136,0.05), transparent 50%),
+                        radial-gradient(ellipse at 80% 70%, rgba(45,156,219,0.03), transparent 50%);
+            animation: bgPulse 8s ease-in-out infinite;
+            z-index: -1;
+        }
+
+        @keyframes bgPulse {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+
+        /* جزيئات متحركة */
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .particle {
+            position: absolute;
+            background: rgba(0,255,136,0.2);
+            border-radius: 50%;
+            animation: floatParticle 20s infinite linear;
+        }
+
+        @keyframes floatParticle {
+            0% { transform: translateY(100vh) translateX(0) rotate(0deg); opacity: 0; }
+            10% { opacity: 0.5; }
+            90% { opacity: 0.5; }
+            100% { transform: translateY(-100vh) translateX(100px) rotate(360deg); opacity: 0; }
+        }
+
+        /* بطاقة تسجيل الدخول - نفس ستايل terminal */
+        .card {
+            background: rgba(13, 15, 20, 0.92);
+            backdrop-filter: blur(12px);
+            padding: 2.5rem;
+            width: 450px;
+            border-radius: 20px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            border: 1px solid rgba(0, 255, 136, 0.2);
+            text-align: left;
+            transition: 0.3s;
+            position: relative;
+            z-index: 1;
+        }
+
+        .card:hover {
+            transform: translateY(-3px);
+            border-color: rgba(0, 255, 136, 0.4);
+            box-shadow: 0 25px 60px rgba(0,0,0,0.6);
+        }
+
+        h2 {
+            font-size: 1.8rem;
+            margin-bottom: 1.8rem;
+            text-align: center;
+            letter-spacing: 2px;
+            color: #e0e0e0;
+            font-weight: 700;
+        }
+
+        h2 span {
+            color: #00ff88;
+        }
+
+        label {
+            font-weight: bold;
+            display: block;
+            margin-top: 15px;
+            font-size: 0.7rem;
+            letter-spacing: 2px;
+            color: #8b9bb0;
+            text-transform: uppercase;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px 14px;
+            margin: 6px 0 14px;
+            border: 1px solid #1e2a3a;
+            background: rgba(10, 12, 16, 0.8);
+            font-family: monospace;
+            font-size: 0.9rem;
+            border-radius: 10px;
+            color: #e0e0e0;
+            transition: 0.3s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #00ff88;
+            box-shadow: 0 0 10px rgba(0, 255, 136, 0.2);
+        }
+
+        input::placeholder {
+            color: #4a5568;
+        }
+
+        .captcha-container {
+            margin: 15px 0 10px;
+        }
+
+        /* حاوية الكود + زر التحديث */
+        .code-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 10px 0;
+        }
+
+        .code-area {
+            flex: 1;
+            background: rgba(10, 12, 16, 0.8);
+            border: 1px solid rgba(0, 255, 136, 0.3);
+            text-align: center;
+            padding: 14px;
+            border-radius: 12px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .code-text {
+            font-size: 1.8rem;
+            letter-spacing: 8px;
+            font-weight: bold;
+            font-family: monospace;
+            color: #00ff88;
+            text-shadow: 0 0 5px rgba(0, 255, 136, 0.5);
+            display: inline-block;
+        }
+
+        /* زر التحديث */
+        .refresh-icon {
+            background: rgba(0, 255, 136, 0.1);
+            border: 1px solid rgba(0, 255, 136, 0.3);
+            color: #00ff88;
+            width: 50px;
+            height: 50px;
+            font-size: 1.5rem;
+            cursor: pointer;
+            border-radius: 12px;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .refresh-icon:hover {
+            background: rgba(0, 255, 136, 0.2);
+            transform: scale(1.02);
+            border-color: #00ff88;
+        }
+
+        .refresh-icon:active {
+            transform: scale(0.95);
+        }
+
+        .refresh-icon.spinning {
+            animation: spinForward 0.4s ease forwards;
+        }
+        
+        @keyframes spinForward {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .code-text.refreshing {
+            animation: shake 0.3s ease;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); letter-spacing: 8px; }
+            25% { transform: translateX(-3px); letter-spacing: 5px; }
+            75% { transform: translateX(3px); letter-spacing: 11px; }
+        }
+
+        .signin-btn {
+            background: linear-gradient(135deg, #00ff88, #00cc66);
+            color: #0a0c10;
+            border: none;
+            padding: 12px;
+            width: 100%;
+            font-size: 1rem;
+            cursor: pointer;
+            margin-top: 20px;
+            border-radius: 40px;
+            font-weight: bold;
+            transition: 0.3s;
+            letter-spacing: 2px;
+        }
+
+        .signin-btn:hover {
+            transform: scale(1.01);
+            box-shadow: 0 0 15px rgba(0, 255, 136, 0.4);
+        }
+
+        /* BUY SECTION */
+        .crack-section {
+            text-align: center;
+            margin-top: 25px;
+            padding: 14px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 16px;
+            border: 1px solid rgba(0, 255, 136, 0.15);
+            transition: 0.3s;
+        }
+
+        .crack-section:hover {
+            border-color: rgba(0, 255, 136, 0.3);
+            background: rgba(0, 0, 0, 0.4);
+        }
+
+        .crack-title {
+            color: #00ff88;
+            font-size: 0.9rem;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        .crack-telegram {
+            color: #8b9bb0;
+            font-size: 0.8rem;
+            margin-top: 8px;
+        }
+
+        .crack-telegram a {
+            color: #00ff88;
+            text-decoration: none;
+            transition: 0.3s;
+        }
+
+        .crack-telegram a:hover {
+            text-shadow: 0 0 3px #00ff88;
+        }
+
+        .footer {
+            font-size: 0.6rem;
+            color: #6c6f78;
+            text-align: center;
+            margin-top: 20px;
+            border-top: 1px solid rgba(0, 255, 136, 0.1);
+            padding-top: 15px;
+        }
+
+        /* رسالة الخطأ */
+        .error-msg {
+            background: rgba(231, 76, 60, 0.2);
+            border: 1px solid #e74c3c;
+            border-radius: 8px;
+            padding: 8px 12px;
+            margin-bottom: 15px;
+            color: #ff8888;
+            font-size: 0.7rem;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="animated-bg"></div>
+    <div class="bg-grid"></div>
+    <div class="particles" id="particles"></div>
+
+    <div class="card">
+        <h2>SIGN IN TO <span>X HOST</span></h2>
+
+        {% if error %}
+        <div class="error-msg">
+            {% if error == 'captcha' %}❌ Invalid security code
+            {% elif error == 'user' %}❌ Username not found
+            {% elif error == 'password' %}❌ Incorrect password
+            {% elif error == 'expired' %}❌ Account expired. Please contact support
+            {% else %}❌ Login failed. Please try again
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <form method="POST" action="/login">
+            <label>USERNAME</label>
+            <input type="text" name="username" placeholder="Enter username" autocomplete="off" required>
+
+            <label>PASSWORD</label>
+            <input type="password" name="password" placeholder="Enter password" required>
+
+            <div class="captcha-container">
+                <label>SECURITY VERIFICATION</label>
+                
+                <div class="code-wrapper">
+                    <div class="code-area">
+                        <div class="code-text" id="securityCode">{{ captcha }}</div>
+                    </div>
+                    <button type="button" class="refresh-icon" id="refreshCodeBtn">⟳</button>
+                </div>
+                
+                <input type="text" name="captcha" id="codeInput" placeholder="ENTER THE CODE ABOVE" required>
+            </div>
+
+            <button type="submit" class="signin-btn">SIGN IN →</button>
+        </form>
+
+        <div class="crack-section">
+            <div class="crack-title">💰 BUY TO TELEGRAM 💰</div>
+            <div class="crack-telegram">
+                📱 Telegram: <a href="https://t.me/UD_RX" target="_blank">@UD_RX</a>
+            </div>
+        </div>
+
+        <div class="footer">
+            <span>⚡ X HOST SERVER</span><br>
+            Secure Cloud Hosting Platform
+        </div>
+    </div>
+
+    <script>
+        // إنشاء الجزيئات
+        function createParticles() {
+            const particlesContainer = document.getElementById('particles');
+            for (let i = 0; i < 40; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                const size = Math.random() * 4 + 1;
+                particle.style.width = size + 'px';
+                particle.style.height = size + 'px';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 15 + 's';
+                particle.style.animationDuration = (Math.random() * 15 + 10) + 's';
+                particlesContainer.appendChild(particle);
+            }
+        }
+        createParticles();
+
+        function refreshCaptcha() {
+            const codeElement = document.getElementById('securityCode');
+            const refreshBtn = document.getElementById('refreshCodeBtn');
+            
+            refreshBtn.classList.add('spinning');
+            codeElement.classList.add('refreshing');
+            
+            setTimeout(() => {
+                refreshBtn.classList.remove('spinning');
+            }, 400);
+            
+            fetch('/refresh_captcha')
+                .then(res => res.json())
+                .then(data => {
+                    codeElement.innerText = data.captcha;
+                    document.getElementById('codeInput').value = '';
+                    
+                    codeElement.style.animation = 'none';
+                    setTimeout(() => {
+                        codeElement.style.animation = '';
+                    }, 50);
+                    
+                    setTimeout(() => {
+                        codeElement.classList.remove('refreshing');
+                    }, 300);
+                })
+                .catch(() => {
+                    location.reload();
+                });
+        }
+
+        document.getElementById('refreshCodeBtn').addEventListener('click', refreshCaptcha);
+    </script>
+</body>
+</html>

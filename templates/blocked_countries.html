@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Blocked Countries -</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0a0c10;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+        }
+
+        /* Pterodactyl Style Grid Background */
+        .bg-grid {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: linear-gradient(rgba(0, 255, 136, 0.03) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(0, 255, 136, 0.03) 1px, transparent 1px);
+            background-size: 30px 30px;
+            z-index: -2;
+            pointer-events: none;
+        }
+
+        .animated-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at 20% 30%, rgba(0,255,136,0.05), transparent 50%),
+                        radial-gradient(ellipse at 80% 70%, rgba(45,156,219,0.03), transparent 50%);
+            animation: bgPulse 8s ease-in-out infinite;
+            z-index: -3;
+        }
+
+        @keyframes bgPulse {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+
+        /* Floating Particles */
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .particle {
+            position: absolute;
+            background: rgba(0, 255, 136, 0.15);
+            border-radius: 50%;
+            animation: floatParticle 20s infinite linear;
+        }
+
+        @keyframes floatParticle {
+            0% {
+                transform: translateY(100vh) translateX(0) rotate(0deg);
+                opacity: 0;
+            }
+            10% { opacity: 0.3; }
+            90% { opacity: 0.3; }
+            100% {
+                transform: translateY(-100vh) translateX(100px) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Header */
+        .header {
+            background: rgba(13, 15, 20, 0.85);
+            backdrop-filter: blur(12px);
+            border-radius: 20px;
+            padding: 20px 30px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            border: 1px solid rgba(0, 255, 136, 0.2);
+        }
+
+        h1 {
+            font-size: 1.6rem;
+            background: linear-gradient(135deg, #00ff88, #2d9cdb);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        h2 {
+            color: #00ff88;
+            font-size: 1.1rem;
+            margin-bottom: 20px;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+
+        .back-btn {
+            background: rgba(0, 255, 136, 0.08);
+            border: 1px solid rgba(0, 255, 136, 0.2);
+            color: #00ff88;
+            text-decoration: none;
+            padding: 8px 24px;
+            border-radius: 8px;
+            transition: all 0.2s;
+            font-size: 0.8rem;
+        }
+
+        .back-btn:hover {
+            background: rgba(0, 255, 136, 0.15);
+        }
+
+        /* Cards */
+        .card {
+            background: rgba(13, 15, 20, 0.7);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 28px;
+            margin-bottom: 30px;
+            border: 1px solid rgba(0, 255, 136, 0.15);
+            transition: all 0.3s;
+        }
+
+        .card:hover {
+            border-color: rgba(0, 255, 136, 0.3);
+        }
+
+        /* Forms */
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 15px;
+            align-items: end;
+        }
+
+        input, select {
+            background: rgba(10, 12, 16, 0.8);
+            border: 1px solid rgba(0, 255, 136, 0.2);
+            padding: 12px 16px;
+            border-radius: 10px;
+            color: #e0e0e0;
+            font-size: 0.85rem;
+            outline: none;
+            width: 100%;
+            transition: all 0.2s;
+        }
+
+        input:focus, select:focus {
+            border-color: #00ff88;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #00ff88, #00cc66);
+            border: none;
+            padding: 12px 28px;
+            border-radius: 10px;
+            font-weight: 700;
+            cursor: pointer;
+            color: #0a0c10;
+            transition: all 0.2s;
+            font-size: 0.85rem;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0, 255, 136, 0.3);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            box-shadow: 0 5px 20px rgba(231, 76, 60, 0.3);
+        }
+
+        /* Countries List */
+        .countries-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .country-item {
+            background: rgba(10, 12, 16, 0.6);
+            border: 1px solid rgba(0, 255, 136, 0.15);
+            border-radius: 12px;
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.2s;
+        }
+
+        .country-item:hover {
+            border-color: #e74c3c;
+            transform: translateX(5px);
+        }
+
+        .country-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .country-flag {
+            font-size: 1.3rem;
+        }
+
+        .country-name {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #ffaa66;
+        }
+
+        .country-code {
+            color: #8b9bb0;
+            font-size: 0.7rem;
+            font-family: monospace;
+        }
+
+        .remove-btn {
+            background: rgba(231, 76, 60, 0.15);
+            color: #ff8888;
+            border: 1px solid rgba(231, 76, 60, 0.3);
+            padding: 5px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-decoration: none;
+            font-size: 0.7rem;
+        }
+
+        .remove-btn:hover {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .empty-message {
+            text-align: center;
+            padding: 40px;
+            color: #6c6f78;
+        }
+
+        .info-text {
+            background: rgba(0, 255, 136, 0.05);
+            border-left: 3px solid #00ff88;
+            padding: 15px 18px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            color: #8b9bb0;
+            font-size: 0.8rem;
+            line-height: 1.5;
+        }
+
+        .info-text strong {
+            color: #00ff88;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 20px;
+            margin-top: 20px;
+            color: #6c6f78;
+            font-size: 0.7rem;
+            border-top: 1px solid rgba(0, 255, 136, 0.1);
+        }
+
+        @media (max-width: 768px) {
+            body { padding: 15px; }
+            .form-grid { grid-template-columns: 1fr; }
+            .header { flex-direction: column; text-align: center; }
+            .countries-list { grid-template-columns: 1fr; }
+            h1 { font-size: 1.3rem; }
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e2a3a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #00ff88;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="animated-bg"></div>
+    <div class="bg-grid"></div>
+    <div class="particles" id="particles"></div>
+
+    <div class="container">
+        <div class="header">
+            <h1>🌍 Blocked Countries</h1>
+            <a href="/admin" class="back-btn">← Back to Admin</a>
+        </div>
+        
+        <div class="card">
+            <h2>➕ Add Country to Block</h2>
+            <div class="info-text">
+                <strong>ℹ️ About Country Blocking</strong><br>
+                Users from blocked countries will not be able to access the platform. 
+                Select a country code (e.g., US, RU, CN, IR) to block access from that region.
+            </div>
+            <form method="POST" action="/admin/add_blocked_country">
+                <div class="form-grid">
+                    <select name="country" required>
+                        <option value="">-- Select Country --</option>
+                        <optgroup label="🔴 High Risk Countries">
+                            <option value="RU">🇷🇺 Russia (RU)</option>
+                            <option value="CN">🇨🇳 China (CN)</option>
+                            <option value="KP">🇰🇵 North Korea (KP)</option>
+                            <option value="IR">🇮🇷 Iran (IR)</option>
+                            <option value="SY">🇸🇾 Syria (SY)</option>
+                            <option value="CU">🇨🇺 Cuba (CU)</option>
+                        </optgroup>
+                        <optgroup label="🟠 Medium Risk Countries">
+                            <option value="VE">🇻🇪 Venezuela (VE)</option>
+                            <option value="NG">🇳🇬 Nigeria (NG)</option>
+                            <option value="PK">🇵🇰 Pakistan (PK)</option>
+                            <option value="AF">🇦🇫 Afghanistan (AF)</option>
+                            <option value="IQ">🇮🇶 Iraq (IQ)</option>
+                            <option value="LY">🇱🇾 Libya (LY)</option>
+                        </optgroup>
+                        <optgroup label="🟡 Other Countries">
+                            <option value="BY">🇧🇾 Belarus (BY)</option>
+                            <option value="MM">🇲🇲 Myanmar (MM)</option>
+                            <option value="SD">🇸🇩 Sudan (SD)</option>
+                            <option value="SO">🇸🇴 Somalia (SO)</option>
+                            <option value="YE">🇾🇪 Yemen (YE)</option>
+                        </optgroup>
+                    </select>
+                    <button type="submit" class="btn">➕ Block Country</button>
+                </div>
+            </form>
+        </div>
+        
+        <div class="card">
+            <h2>🚫 Blocked Countries List</h2>
+            {% if blocked and blocked|length > 0 %}
+                <div class="countries-list">
+                    {% for country in blocked %}
+                    <div class="country-item">
+                        <div class="country-info">
+                            <span class="country-flag">
+                                {% if country == 'US' %}🇺🇸
+                                {% elif country == 'RU' %}🇷🇺
+                                {% elif country == 'CN' %}🇨🇳
+                                {% elif country == 'IR' %}🇮🇷
+                                {% elif country == 'KP' %}🇰🇵
+                                {% elif country == 'SY' %}🇸🇾
+                                {% elif country == 'CU' %}🇨🇺
+                                {% elif country == 'VE' %}🇻🇪
+                                {% elif country == 'NG' %}🇳🇬
+                                {% elif country == 'PK' %}🇵🇰
+                                {% elif country == 'AF' %}🇦🇫
+                                {% elif country == 'IQ' %}🇮🇶
+                                {% elif country == 'LY' %}🇱🇾
+                                {% elif country == 'BY' %}🇧🇾
+                                {% elif country == 'MM' %}🇲🇲
+                                {% elif country == 'SD' %}🇸🇩
+                                {% elif country == 'SO' %}🇸🇴
+                                {% elif country == 'YE' %}🇾🇪
+                                {% else %}🌍
+                                {% endif %}
+                            </span>
+                            <div>
+                                <div class="country-name">{{ country }}</div>
+                                <div class="country-code">Country Code: {{ country }}</div>
+                            </div>
+                        </div>
+                        <a href="/admin/remove_blocked_country/{{ country }}" class="remove-btn" onclick="return confirm('Remove {{ country }} from blocked list?')">Remove</a>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-message">
+                    ✅ No countries are currently blocked
+                </div>
+            {% endif %}
+        </div>
+        
+        <div class="card">
+            <h2>ℹ️ How Country Blocking Works</h2>
+            <div class="info-text">
+                <strong>🔍 How it works:</strong><br>
+                When a user visits the platform, their IP address is checked against a GEOIP database (ip-api.com).
+                If their country code matches any in the blocked list, access is denied with a clear message.
+                <br><br>
+                <strong>📝 Note:</strong><br>
+                • Local IPs (127.0.0.1, 192.168.x.x, 10.x.x.x) are never blocked<br>
+                • Changes take effect immediately<br>
+                • Blocked users see a custom denied page
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>🔐 X HOST SERVER - GeoIP Country Blocking | Pterodactyl Style Panel</p>
+        </div>
+    </div>
+
+    <script>
+        // Create particles
+        function createParticles() {
+            const particlesContainer = document.getElementById('particles');
+            for (let i = 0; i < 40; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                const size = Math.random() * 3 + 1;
+                particle.style.width = size + 'px';
+                particle.style.height = size + 'px';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 15 + 's';
+                particle.style.animationDuration = (Math.random() * 15 + 10) + 's';
+                particle.style.opacity = Math.random() * 0.3 + 0.1;
+                particlesContainer.appendChild(particle);
+            }
+        }
+        createParticles();
+    </script>
+</body>
+</html>
