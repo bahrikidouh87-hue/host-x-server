@@ -1,0 +1,23 @@
+name = "hostx-cloudflare"
+main = "src/app.py"
+compatibility_date = "2024-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "hostx-db"
+database_id = "your-database-id"  # سينشأ تلقائياً بعد أول نشر
+
+[[kv_namespaces]]
+binding = "SESSIONS"
+id = "your-kv-id"  # سينشأ تلقائياً
+
+[[r2_buckets]]
+binding = "FILES"
+bucket_name = "hostx-files"
+
+[env.production]
+vars = { ENVIRONMENT = "production" }
+
+[env.production.vars]
+ADMIN_PASSWORD = "admin123"
+JWT_SECRET = "your-secret-key-here"
